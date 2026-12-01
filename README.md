@@ -35,7 +35,7 @@ El sistema cuenta con las siguientes etapas:
 | Cantidad | Componente | Funcion | Encapsulado / Conexion |
 | --- | --- | --- | --- |
 | 1 | Modulo Advancer Muscle Sensor V3 | Captacion y pre-amplificacion EMG | Tira de pines hembra de 1x5 |
-| 2 | Amplificadores operacionales LM741 | Inversion y ajuste de ganancia | DIP-8 con zocalo |
+| 2 | Amplificadores operacionales OP07CP | Inversion y ajuste de ganancia | DIP-8 con zocalo |
 | 1 | ESP32-S3 (38 pines) | Socket de montaje | Dos tiras de pines de 1x19 |
 | 4 | Resistencias de ganancia | Ajuste de ganancia (15k, 8.2k y dos de 10k) | Resistencias axiales Through-Hole |
 | 2 | Resistencias divisor | Escalado a rango de 3.3V (18k y 10k) | Resistencias axiales Through-Hole |
