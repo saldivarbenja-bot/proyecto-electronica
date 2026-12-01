@@ -6,8 +6,7 @@ Los responsables de la Parte III siguen la reparticion de tareas definida en la 
 
 | Fecha | Etapa | Responsable | Registro |
 | --- | --- | --- | --- |
-| Parte I | Parte I | Grupo | Propuesta: adquisicion EMG con fuente de prueba externa, Arduino Uno, montaje en protoboard. |
-| Parte I | Parte I | Grupo | Pruebas en protoboard: se capta senal, pero con fuerte zumbido de 50 Hz y falsos contactos por cables sueltos. |
+| Parte I | Parte I | Grupo | Etapa netamente investigativa: revision de proyectos de EMG con microcontrolador (ver Referencias del README) para basar en ellos la PCB. Propuesta inicial con Arduino Uno y fuente de prueba externa (senal simulada). No se armo un montaje en protoboard. |
 | 2026-10-16 | Parte II | Grupo | Cambio de alcance: electrodos de superficie reales en lugar de senal simulada (realismo y demostracion). |
 | 2026-10-16 | Parte II | Grupo | Cambio de plataforma: ESP32-S3-N16R8 en lugar de Arduino Uno (diseno compacto, ADC de 12 bits, USB/Wi-Fi/BT). |
 | 2026-11-03 | Parte II | Grupo | Esquematico y PCB en KiCad 10: reglas CNC 0.8 mm de ancho y separacion, ruteo en B.Cu. Entrega del informe. |
