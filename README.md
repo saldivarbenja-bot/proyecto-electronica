@@ -6,7 +6,7 @@ Este repositorio contiene el diseno de hardware y los archivos de fabricacion de
 
 ### Contexto y cambios respecto a la primera entrega
 
-En la primera etapa del curso probamos el circuito en una protoboard. Aunque logramos captar senal, el montaje era muy inestable: los cables sueltos captaban demasiado ruido de 50 Hz de la red electrica y cualquier movimiento generaba falsos contactos o artefactos en la lectura.
+En la primera etapa fue netamente investigativa con el fin de encontrar algun proyecto que se asociara a nuestra tematica y poder basarnos para construir nuestra PCB.
 
 Para esta segunda entrega trasladamos el circuito a una placa de circuito impreso (PCB) de una sola cara (capa inferior B.Cu), pensada para fabricarse mediante ruteo CNC en el laboratorio. Tambien anadimos zocalos y borneras para montar los componentes con firmeza y alimentar todo con dos baterias de 9V, lo que elimina el ruido de la red y previene riesgos electricos.
 
