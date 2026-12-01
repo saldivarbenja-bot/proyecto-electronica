@@ -1,0 +1,17 @@
+# PlatformIO / Arduino
+firmware/.pio/
+firmware/.vscode/
+build/
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# KiCad (respaldos y archivos locales)
+*-backups/
+*.kicad_prl
+fp-info-cache
+\#auto_saved_files#
+*.lck
+# Registros temporales del monitor (los registros de validacion van en docs/informes/registros/)
+software/registros/
