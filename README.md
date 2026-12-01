@@ -1,67 +1,124 @@
 # Sistema de adquisición y acondicionamiento de señales EMG
 
-Prototipo de banco de pruebas que capta la actividad eléctrica de un músculo con electrodos de superficie, la acondiciona con una etapa analógica alimentada por baterías y la digitaliza a 1 kHz en un ESP32-S3. El ESP32-S3 reconstruye la señal del sensor, calcula su envolvente y detecta fallas de adquisición; una interfaz en Python grafica la señal, su envolvente y su espectro en tiempo real.
+**Proyecto de integración · Electrónica para Ingeniería Biomédica**
+Ingeniería Civil en Biomedicina · Universidad del Desarrollo
 
-Grupo 5. Electrónica para Ingeniería Biomédica, Sección 1. Ingeniería Civil en Biomedicina, Universidad del Desarrollo.
+| | |
+| --- | --- |
+| Curso | Electrónica para Ingeniería Biomédica, Sección 1 |
+| Equipo | Grupo 5 |
+| Entrega | Parte III: Defensa final del proyecto |
+| Versión presentada | `v3.0-defensa` |
+| Repositorio | <https://github.com/saldivarbenja-bot/proyecto-electronica> |
 
-| Integrante | Rol principal |
+| Integrante | Responsabilidad principal |
 | --- | --- |
 | Marcelo de la Fuente | Firmware, procesamiento de datos y software de visualización |
 | Benjamín Saldivar | Diseño de la circuitería analógica, PCB y coordinación |
 | Manuel Sepúlveda | Montaje, pruebas de continuidad, electrodos y seguridad eléctrica |
 
-> Prototipo académico. No es un dispositivo médico y no debe usarse para diagnóstico ni tratamiento. Ver [Condiciones de uso](#condiciones-de-uso-con-personas).
+> **Aviso.** Este sistema es un prototipo académico de banco de pruebas. No es un dispositivo médico y no debe utilizarse con fines de diagnóstico ni de tratamiento. Antes de usarlo con personas, se deben leer las [condiciones de uso](#7-condiciones-de-uso-con-personas).
 
-La primera etapa fue netamente investigativa, con el fin de encontrar algún proyecto que se asociara a nuestra temática y poder basarnos en él para construir nuestra PCB.
+---
+
+## Índice
+
+0. [Descripción del proyecto](#0-descripción-del-proyecto)
+1. [Estado y versión](#1-estado-y-versión)
+2. [Arquitectura](#2-arquitectura)
+3. [Firmware](#3-firmware)
+4. [Software](#4-software)
+5. [Comprobación inicial](#5-comprobación-inicial)
+6. [Validación](#6-validación)
+7. [Condiciones de uso con personas](#7-condiciones-de-uso-con-personas)
+8. [Estructura del repositorio](#8-estructura-del-repositorio)
+9. [Referencias](#9-referencias)
+10. [Licencia](#10-licencia)
+
+Los apartados 1 a 5 corresponden a los contenidos obligatorios del README definidos en la pauta de la Parte III.
+
+---
+
+## 0. Descripción del proyecto
+
+### 0.1 Objetivo
+
+Captar la actividad eléctrica del bíceps mediante electrodos de superficie, acondicionarla con una etapa analógica alimentada por baterías, digitalizarla a 1 kHz en un microcontrolador ESP32-S3 y presentarla en tiempo real en una interfaz de computador, junto con su envolvente, su espectro y las alertas de falla de la adquisición.
+
+### 0.2 Antecedentes
+
+| Etapa | Desarrollo |
+| --- | --- |
+| Parte I | Etapa netamente investigativa: revisión de proyectos de EMG con microcontrolador relacionados con la temática, que sirvieron de base para construir la PCB. Propuesta inicial con Arduino Uno y señal de prueba simulada |
+| Parte II | Diseño electrónico: reemplazo de la señal simulada por electrodos reales y del Arduino Uno por un ESP32-S3-N16R8; esquemático y PCB de una cara en KiCad para fresado CNC |
+| Parte III | Integración de la electrónica, el firmware y el software, validación con dos requerimientos verificables y defensa final |
+
+### 0.3 Alcance
+
+| Dentro del alcance | Fuera del alcance |
+| --- | --- |
+| Captación del bíceps con electrodos de superficie | Diagnóstico clínico |
+| Etapa analógica alimentada por baterías (±9 V) | Medición de fuerza muscular |
+| Digitalización a 1 kHz con un ADC de 12 bits | Detección automática de la contracción |
+| Envolvente y detección de fallas en el microcontrolador | Uso fuera de un banco de pruebas supervisado |
+| Gráfica, espectro y registro CSV en el computador | |
 
 ---
 
 ## 1. Estado y versión
 
+### 1.1 Versión presentada
+
 | Campo | Valor |
 | --- | --- |
-| Versión presentada | **`v3.0-defensa`** (etiqueta git sobre el commit final de la Parte III) |
-| Commit de la versión | El que marca la etiqueta `v3.0-defensa`: `git rev-parse --short "v3.0-defensa^{commit}"` |
-| Versión anterior | `87a9e34` (cierre de la Parte II: esquemático, PCB y Gerber) |
-| Herramientas | KiCad 10.0, Arduino IDE 2 con el núcleo esp32 de Espressif (o PlatformIO), Python 3.9 o superior con pyserial, NumPy y Matplotlib |
+| Etiqueta | **`v3.0-defensa`** |
+| Commit | El que marca la etiqueta: `git rev-parse --short "v3.0-defensa^{commit}"` |
+| Versión anterior | `87a9e34`, cierre de la Parte II (esquemático, PCB y archivos Gerber) |
+| Firmware | [`firmware/emg_esp32s3/emg_esp32s3.ino`](firmware/emg_esp32s3/emg_esp32s3.ino), código utilizado en la medición |
+| Software | [`software/interfaz_emg.py`](software/interfaz_emg.py), interfaz utilizada en la medición |
 
-### Trazabilidad con los requerimientos de la Parte I
+### 1.2 Funcionalidades disponibles
 
-| Requerimiento de la Parte I | Estado en la versión final | Justificación del cambio |
+| Área | Estado |
+| --- | --- |
+| Hardware | Esquemático y PCB completos en KiCad. El DRC reporta 0 pads sin conectar y 1 advertencia (tramo GND colgante). Archivos Gerber y de taladrado exportados |
+| Firmware | Muestreo a 1 kHz en GPIO20 (ADC2_CH9), reconstrucción de la tensión a la salida del sensor (÷ 0.3486), línea base y envolvente mediante filtros digitales, detección de saturación alta y de falta de señal, y envío de cada muestra en formato CSV. La adquisición se controla con los comandos `START`, `STOP` e `INFO` |
+| Software | Gráfica en tiempo real de la entrada reconstruida y de la envolvente (ventana de 2 s), espectro FFT, controles de inicio, detención y guardado en CSV, alertas de saturación y de falta de señal, y alerta de pérdida de comunicación serie |
+| Documentación | Valores reales de R1–R6 y de U1/U2 (OP07CP) en el [BOM](electronica/outputs/BOM.csv) y en este documento. Los archivos de KiCad se conservan como en la Parte II: resistencias con valor genérico `R` y amplificadores con el símbolo LM741, cuyo pinout DIP-8 es idéntico al del OP07CP |
+
+**Funcionamiento con aplicación externa.** El sistema requiere la interfaz de computador para operar. El ESP32-S3 realiza la adquisición, la reconstrucción, el filtrado y la detección de fallas, pero inicia la adquisición solo al recibir el comando `START` y no dispone de un indicador propio; los resultados y las alertas se observan en `interfaz_emg.py`.
+
+### 1.3 Trabajo pendiente
+
+| Pendiente | Impacto | Acción propuesta |
 | --- | --- | --- |
-| Alimentación aislada de la red con baterías de 9 V y conversores DC-DC | **Cambiado.** Dos baterías de 9 V dan ±9 V directamente, sin DC-DC | El V3 y los OP07CP funcionan a ±9 V; omitir el DC-DC evita ruido de conmutación. El aislamiento se pierde si el PC enchufado se conecta por USB (ver condiciones de uso) |
-| Amplificador de instrumentación con CMRR elevado | **Cumplido** por el amplificador de instrumentación del Muscle Sensor V3 | Los OP07CP solo invierten y escalan una señal ya amplificada y referida a tierra |
-| Filtro pasabanda para EMG y filtro elimina-banda de 50 Hz | **Parcial.** El V3 amplifica, rectifica y suaviza; el firmware aplica un pasaaltos digital de ≈ 8 Hz y un pasabajos de ≈ 5 Hz para la envolvente | No hay un notch de 50 Hz dedicado. La interfaz muestra el espectro (FFT), lo que permite verificar si aparece un pico en 50 Hz; queda como mejora |
-| Conversión A/D con resolución mínima de 10 bits | **Cumplido.** ADC de 12 bits del ESP32-S3 a 1 kHz | ≈ 0.76 mV por cuenta en el rango 0–3.1 V (≈ 2.2 mV referidos a la salida del sensor) |
-| Transmisión por UART/USB y graficado en tiempo real | **Cumplido.** Cada muestra se envía en CSV a 1 kHz por USB serie (500 000 baudios) y `interfaz_emg.py` la grafica | Se agregó el espectro de frecuencia y la detección de fallas |
-| Prueba de contracción isométrica: línea base estable en reposo y aumento claro al flexionar | **Retomado** como REQ-1 (en vivo) y REQ-2 (registro) | Ver la [guía de defensa](docs/informes/guia_defensa_parte_III.md) |
-
-### Qué funciona
-
-- **Hardware (diseño):** esquemático y PCB completos en KiCad. El DRC reporta 0 pads sin conectar y 1 advertencia (tramo GND colgante). Gerber y taladros exportados.
-- **Firmware** ([emg_esp32s3.ino](firmware/emg_esp32s3/emg_esp32s3.ino), el código usado en la medición): muestreo a 1 kHz en GPIO20 (ADC2_CH9), reconstrucción de la tensión a la salida del sensor (÷ 0.3486), línea base y envolvente con filtros digitales, detección de saturación alta y de falta de señal o saturación baja, y envío de cada muestra en CSV. La adquisición se controla con los comandos `START`, `STOP` e `INFO`.
-- **Software** ([interfaz_emg.py](software/interfaz_emg.py), el código usado en la medición): gráfica en tiempo real de la entrada reconstruida y la envolvente (ventana de 2 s), espectro FFT, botones Iniciar / Detener / Guardar ventana CSV, alertas de saturación y falta de señal, y alerta de pérdida de comunicación serie.
-- **Documentación:** valores reales de R1–R6 y de U1/U2 (OP07CP) en el [BOM](electronica/outputs/BOM.csv) y en este README. Los archivos de KiCad (esquemático y PCB) se dejaron como en la Parte II, con las resistencias como `R` y los amplificadores con el símbolo LM741, que tiene el mismo pinout DIP-8 que el OP07CP.
-
-### Qué queda pendiente
-
-| Pendiente | Impacto | Acción |
-| --- | --- | --- |
-| La decisión reposo / contracción no está automatizada | La contracción se reconoce mirando la envolvente en la interfaz; no hay umbral ni indicador en la placa | Mejora: umbral con histéresis calculado en reposo y un LED de estado |
-| Sin filtro notch de 50 Hz | Si hay zumbido de red, aparece en la entrada reconstruida y en el espectro | Mejora: filtro digital de 50 Hz o notch analógico |
-| La señal entra por GPIO20, que es el D+ del USB nativo | Obliga a usar el conector COM/UART de la placa | Ver [sección 3](#3-firmware) |
-| La PCB tiene 3 conexiones en F.Cu (GND, +9V y salida de U2 hacia R5) con 6 vías | En una placa CNC de una cara, estas conexiones deben hacerse con puentes de alambre por el lado de componentes; si se omiten, U2 no se alimenta y la señal no llega al ADC | Soldar los 3 puentes entre los pares de vías (ver [sección 2](#fabricación-cnc)) o rutearlas en B.Cu |
-| 2 tramos GND de 0.2 mm cerca de J2 (origen de la advertencia del DRC) | Por debajo de la regla de 0.8 mm; la CNC puede no reproducirlos | Eliminar el tramo colgante o ensancharlo a 0.8 mm y repetir el DRC |
-| El archivo de PCB no contiene los 4 agujeros de montaje de 3.2 mm descritos en la Parte II | Fijación mecánica | Agregar 4 huellas `MountingHole_3.2mm_M3` dentro del contorno |
-| Falta `Proyecto electronica 1.kicad_pro` en el repositorio | Las reglas de diseño (0.8 mm) no viajan con el proyecto | Subir el `.kicad_pro` del equipo de diseño |
-| J4/J5 son tiras de 1×22 (DevKitC-1 de 44 pines), no de 1×19 | Solo una inconsistencia documental de la Parte II | Ya corregido en este README |
-| Medición de los requerimientos REQ-1 y REQ-2 | Resultado de validación | Completar en la [guía de defensa](docs/informes/guia_defensa_parte_III.md) y en la bitácora |
-| Simplificar la etapa de los OP07CP (un seguidor más el divisor) o integrar un amplificador de instrumentación (INA128, AD620) en la PCB | Menos componentes y dependencia del módulo V3 | Mejora de la siguiente revisión |
+| Registro de los resultados de REQ-1 y REQ-2 | Completa la evidencia de validación | Registrar los valores en la [guía de defensa](docs/informes/Parte_III_Guia_de_defensa.md) y en la [bitácora](docs/bitacora.md) |
+| Decisión reposo / contracción no automatizada | La contracción se identifica observando la envolvente | Umbral con histéresis calculado en reposo e indicador LED |
+| Ausencia de filtro notch de 50 Hz | La interferencia de red aparece en la señal y en el espectro | Filtro digital de 50 Hz o notch analógico |
+| Señal en GPIO20, línea D+ del USB nativo | Obliga a usar el conector COM/UART | Trasladar la señal a un pin de ADC1 (GPIO1–GPIO10) |
+| 3 conexiones modeladas en F.Cu (GND, +9 V y salida de U2) con 6 vías | En una placa de una cara requieren puentes de alambre | Soldar los puentes indicados en la [sección 2.4](#24-fabricación-y-montaje) o rutearlas en B.Cu |
+| 2 tramos GND de 0.2 mm cerca de J2 | Bajo la regla de 0.8 mm; origen de la advertencia del DRC | Eliminar o ensanchar a 0.8 mm y repetir el DRC |
+| Sin agujeros de montaje de 3.2 mm en el archivo de PCB | Fijación mecánica | Agregar 4 huellas `MountingHole_3.2mm_M3` |
+| Falta `Proyecto electronica 1.kicad_pro` | Las reglas de diseño no acompañan al proyecto | Incorporar el archivo de proyecto de KiCad |
+| Protección de la entrada del ADC | Ante una falla de U2, J4.4 podría alcanzar ≈ 5 V | Diodo Schottky o zener de 3.3 V en J4.4 |
 | Aislamiento galvánico del USB y supervisión de baterías | Seguridad del usuario | Requisito previo a cualquier uso fuera del banco |
+
+### 1.4 Trazabilidad con los requerimientos de la Parte I
+
+| Requerimiento de la Parte I | Estado | Justificación |
+| --- | --- | --- |
+| Alimentación aislada de la red con baterías de 9 V y conversores DC-DC | **Modificado.** Dos baterías de 9 V entregan ±9 V directamente | El sensor y los OP07CP operan a ±9 V; prescindir del DC-DC evita ruido de conmutación. El aislamiento se pierde si el computador conectado por USB está enchufado a la red |
+| Amplificador de instrumentación con CMRR elevado | **Cumplido** por el Muscle Sensor V3 | Los OP07CP solo invierten y escalan una señal ya amplificada y referida a tierra |
+| Filtro pasabanda y filtro elimina-banda de 50 Hz | **Parcial** | El sensor amplifica, rectifica y suaviza; el firmware aplica un pasaaltos de ≈ 8 Hz y un pasabajos de ≈ 5 Hz. No hay notch de 50 Hz; el espectro permite verificar la interferencia |
+| Conversión A/D de al menos 10 bits | **Cumplido.** ADC de 12 bits a 1 kHz | ≈ 0.76 mV por cuenta en 0–3.1 V (≈ 2.2 mV referidos al sensor) |
+| Transmisión UART/USB y gráfica en tiempo real | **Cumplido** | Cada muestra se envía en CSV a 500 000 baudios y se grafica en `interfaz_emg.py`; se añadieron el espectro y las alertas |
+| Prueba de contracción isométrica | **Retomado** como REQ-1 y REQ-2 | Ver la [sección 6](#6-validación) |
 
 ---
 
 ## 2. Arquitectura
+
+### 2.1 Diagrama de bloques
 
 ```mermaid
 flowchart LR
@@ -88,20 +145,22 @@ flowchart LR
     B -.-> S & U1 & U2
 ```
 
-### Niveles de señal en cada punto
+### 2.2 Niveles de señal
 
 | Punto | Señal | Rango esperado |
 | --- | --- | --- |
 | Electrodos | EMG de superficie | Decenas de µV a pocos mV, 20–500 Hz |
-| J1.4 (SIG del sensor) | Envolvente rectificada y suavizada; ganancia fijada con el trimpot del sensor | 0 a +Vs (≤ ≈ 9 V) |
-| U1 pin 6 | −0.485·SIG (ganancia −R2/R1 = −3.3k/6.8k) | 0 a ≈ −4.3 V, dentro de la excursión del OP07CP con ±9 V (≈ ±7 V) |
-| U2 pin 6 | +0.485·SIG (ganancia −R4/R3 = −1) | 0 a ≈ +4.3 V |
+| J1.4 (SIG del sensor) | Envolvente rectificada y suavizada; ganancia ajustada con el trimpot del sensor | 0 a +Vs (≤ ≈ 9 V) |
+| U1, pin 6 | −0.485·SIG (ganancia −R2/R1 = −3.3k/6.8k) | 0 a ≈ −4.3 V, dentro de la excursión del OP07CP con ±9 V (≈ ±7 V) |
+| U2, pin 6 | +0.485·SIG (ganancia −R4/R3 = −1) | 0 a ≈ +4.3 V |
 | J4.4 → GPIO20 | Salida de U2 × R6/(R5+R6) = × 0.718 | 0 a ≈ 3.1 V |
-| ADC | 12 bit, atenuación 11 dB, `analogReadMilliVolts()` con calibración de fábrica | 0–3.1 V, ≈ 0.76 mV/LSB |
+| ADC | 12 bits, atenuación 11 dB, `analogReadMilliVolts()` con calibración de fábrica | 0–3.1 V, ≈ 0.76 mV/LSB |
 
-Ganancia total desde SIG hasta el ADC: 0.485 × 1 × 0.718 = **0.3486**. El firmware divide cada lectura por este valor para informar la tensión a la salida del sensor (`v_entrada_mv`): el tope del ADC (≈ 3.1 V) corresponde a ≈ 8.9 V en SIG, es decir, todo el rango útil del sensor con ±9 V entra en el ADC sin saturar los OP07CP.
+La ganancia total desde SIG hasta el ADC es 0.485 × 1 × 0.718 = **0.3486**. El firmware divide cada lectura por este valor para expresar la tensión a la salida del sensor (`v_entrada_mv`). El tope del ADC (≈ 3.1 V) corresponde a ≈ 8.9 V en SIG, de modo que todo el rango útil del sensor con ±9 V ingresa al ADC sin saturar los OP07CP.
 
-### Conexiones de la PCB (extraídas del archivo `.kicad_pcb`)
+### 2.3 Conexiones de la PCB
+
+Conexiones extraídas del archivo `.kicad_pcb`:
 
 | Red | Pads |
 | --- | --- |
@@ -112,23 +171,12 @@ Ganancia total desde SIG hasta el ADC: 0.485 × 1 × 0.718 = **0.3486**. El firm
 | Etapa 2 | U1.6 → R3 → U2.2 (R4 realimenta U2.6 → U2.2) |
 | ADC | U2.6 → R5 → **J4.4** → R6 → GND |
 
-El ESP32-S3 se alimenta solo por USB: los pines 3V3 (J4.1) y 5V (J4.21) no están conectados a la placa. La única unión entre ambos mundos es la tierra común (J4.22) y la señal en J4.4.
+El ESP32-S3 se alimenta únicamente por USB: los pines 3V3 (J4.1) y 5V (J4.21) no están conectados a la placa. La etapa analógica y el microcontrolador comparten solo la tierra (J4.22) y la señal (J4.4).
 
-### Archivos principales
+### 2.4 Fabricación y montaje
 
-| Área | Archivo |
-| --- | --- |
-| Esquemático | [electronica/kicad/Proyecto electronica 1.kicad_sch](electronica/kicad/Proyecto%20electronica%201.kicad_sch) · [PDF](electronica/outputs/schematic.pdf) |
-| PCB | [electronica/kicad/Proyecto electronica 1.kicad_pcb](electronica/kicad/Proyecto%20electronica%201.kicad_pcb) · [render](electronica/outputs/pcb_views/Proyecto%20electronica%201.png) · [DRC](electronica/outputs/pcb_views/DRC.rpt) |
-| Fabricación | [Gerber](electronica/outputs/gerbers/Proyecto%20electronica%201-B_Cu.zip) · [taladros](electronica/outputs/gerbers/Proyecto%20electronica%201-NPTH.zip) · [BOM](electronica/outputs/BOM.csv) · [modelo 3D](electronica/libraries/Proyecto%20electronica%201.step) |
-| Firmware | [emg_esp32s3.ino](firmware/emg_esp32s3/emg_esp32s3.ino) · [platformio.ini](firmware/platformio.ini) |
-| Software | [software/interfaz_emg.py](software/interfaz_emg.py) · [requirements.txt](software/requirements.txt) |
-| Documentación | [bitácora](docs/bitacora.md) · [informes](docs/informes/) · [guía de defensa Parte III](docs/informes/guia_defensa_parte_III.md) · presentación de la defensa: [PPTX con video](docs/informes/presentacion/defensa_parte_III.pptx) · [PDF](docs/informes/presentacion/defensa_parte_III.pdf) · [video de la medición](docs/informes/registros/req2_video.mp4) · [hojas de datos](docs/datasheets/README.md) |
-
-### Fabricación CNC
-
-- Cobre: ruteo principal en B.Cu, ancho de pista 0.8 mm y separación 0.8 mm (91 tramos de 0.8 mm en B.Cu).
-- **Puentes:** 3 conexiones están modeladas en F.Cu entre pares de vías de 2 mm (taladro 0.8 mm). En una placa de una cara se implementan como puentes de alambre por el lado de componentes:
+- **Cobre:** ruteo principal en B.Cu, con ancho de pista y separación de 0.8 mm (91 tramos de 0.8 mm en B.Cu).
+- **Puentes:** 3 conexiones están modeladas en F.Cu entre pares de vías de 2 mm (taladro de 0.8 mm). En una placa de una cara se implementan como puentes de alambre por el lado de componentes:
 
   | Red | Vía A (mm) | Vía B (mm) |
   | --- | --- | --- |
@@ -136,76 +184,63 @@ El ESP32-S3 se alimenta solo por USB: los pines 3V3 (J4.1) y 5V (J4.21) no está
   | +9V | (99.06, 170.18) | (109.22, 180.34) |
   | Salida U2 → R5 | (110.52, 153.70) | (110.49, 165.10) |
 
-- Orientación al montar: muesca/pin 1 de U1 y U2 según la serigrafía; batería superior en J2 (pin 1 = +9 V, pin 2 = GND) y batería inferior en J3 (pin 1 = GND, pin 2 = −9 V); sensor V3 en J1 con pin 1 = +Vs, 2 = GND, 3 = −Vs, 4 = SIG, 5 = GND; ESP32-S3 en la orientación en que la señal de J4.4 llega a **GPIO20** (la usada en la medición, ver [sección 3](#3-firmware)). En esa orientación J4.22 sigue uniendo la tierra del circuito con un pin GND del ESP32-S3.
+- **Orientación de los componentes:**
+  - U1 y U2: muesca o pin 1 según la serigrafía.
+  - Baterías: superior en J2 (pin 1 = +9 V, pin 2 = GND) e inferior en J3 (pin 1 = GND, pin 2 = −9 V).
+  - Sensor V3 en J1: pin 1 = +Vs, 2 = GND, 3 = −Vs, 4 = SIG, 5 = GND.
+  - ESP32-S3: en la orientación en que la señal de J4.4 llega a **GPIO20**, utilizada en la medición. En esa orientación J4.22 une la tierra del circuito con un pin GND del ESP32-S3.
 
-### Estructura del repositorio
+### 2.5 Archivos principales
 
-```
-proyecto-electronica/
-├── README.md
-├── LICENSE
-├── docs/
-│   ├── bitacora.md
-│   ├── datasheets/          índice y enlaces a hojas de datos
-│   └── informes/            informes de las Partes I y II, guía de defensa Parte III
-├── electronica/
-│   ├── kicad/               esquemático y PCB (KiCad 10)
-│   ├── libraries/           modelo 3D de la placa (.step)
-│   └── outputs/             Gerber, taladros, BOM, PDF del esquemático, DRC y render
-├── firmware/
-│   ├── platformio.ini
-│   └── emg_esp32s3/         sketch usado en la medición (Arduino IDE o PlatformIO)
-└── software/
-    ├── interfaz_emg.py      interfaz usada en la medición
-    └── requirements.txt
-```
+| Área | Archivos |
+| --- | --- |
+| Esquemático | [`Proyecto electronica 1.kicad_sch`](electronica/kicad/Proyecto%20electronica%201.kicad_sch) · [PDF](electronica/outputs/schematic.pdf) |
+| PCB | [`Proyecto electronica 1.kicad_pcb`](electronica/kicad/Proyecto%20electronica%201.kicad_pcb) · [vista](electronica/outputs/pcb_views/Proyecto%20electronica%201.png) · [informe DRC](electronica/outputs/pcb_views/DRC.rpt) |
+| Fabricación | [Gerber B.Cu](electronica/outputs/gerbers/Proyecto%20electronica%201-B_Cu.zip) · [taladros](electronica/outputs/gerbers/Proyecto%20electronica%201-NPTH.zip) · [BOM](electronica/outputs/BOM.csv) · [modelo 3D](electronica/libraries/Proyecto%20electronica%201.step) |
+| Firmware | [`emg_esp32s3.ino`](firmware/emg_esp32s3/emg_esp32s3.ino) · [`platformio.ini`](firmware/platformio.ini) |
+| Software | [`interfaz_emg.py`](software/interfaz_emg.py) · [`requirements.txt`](software/requirements.txt) |
+| Documentación | [Índice de informes](docs/informes/README.md) · [bitácora](docs/bitacora.md) · [hojas de datos](docs/datasheets/README.md) |
 
 ---
 
 ## 3. Firmware
 
-[`firmware/emg_esp32s3/emg_esp32s3.ino`](firmware/emg_esp32s3/emg_esp32s3.ino) es el código que usamos en la medición de EMG.
-
-**El sistema necesita la interfaz de PC para operar.** El ESP32-S3 adquiere, reconstruye la señal, calcula la envolvente y detecta fallas por sí solo, pero empieza a adquirir solo cuando recibe `START` por el puerto serie y no tiene un indicador propio: el resultado y las alertas se ven en [`interfaz_emg.py`](software/interfaz_emg.py). El recorrido de una muestra se describe en la [guía de defensa, sección 5](docs/informes/guia_defensa_parte_III.md#5-recorrido-de-una-muestra).
+### 3.1 Placa, herramientas y dependencias
 
 | Elemento | Detalle |
 | --- | --- |
-| Placa | ESP32-S3-DevKitC-1 con módulo ESP32-S3-WROOM-1 **N16R8** (16 MB flash, 8 MB PSRAM octal), 2 × 22 pines |
-| Entrada | GPIO20 = ADC2_CH9 (J4.4). ADC2 funciona porque el firmware no usa Wi-Fi |
-| Conexión al PC | Conector **COM/UART** de la placa (puente USB-serie), 500 000 baudios. No usar el conector USB nativo: GPIO20 es su línea D+ |
-| Muestreo | 1 kHz (Nyquist 500 Hz), planificado con `micros()`; si se atrasa más de 5 periodos, se resincroniza |
-| Dependencias | Solo el núcleo Arduino-ESP32 de Espressif. Sin bibliotecas externas |
-| Configuración | Constantes al inicio del archivo: pin, baudios, `FS_HZ`, `GANANCIA_PCB` y umbrales de falla |
+| Placa | ESP32-S3-DevKitC-1 con módulo ESP32-S3-WROOM-1 **N16R8** (16 MB de flash, 8 MB de PSRAM octal), 2 × 22 pines |
+| Entorno | Arduino IDE 2 con el núcleo **esp32 de Espressif Systems**, o PlatformIO (`espressif32@6.9.0`) |
+| Dependencias | Únicamente el núcleo Arduino-ESP32; no se utilizan bibliotecas externas |
+| Programa | [`firmware/emg_esp32s3/emg_esp32s3.ino`](firmware/emg_esp32s3/emg_esp32s3.ino) |
 
-### Procesamiento de cada muestra
+### 3.2 Configuración
 
-| Paso | Función | Detalle |
+| Parámetro | Valor | Ubicación |
 | --- | --- | --- |
-| 1. Adquisición | `adquirirMuestraADC()` | `analogReadMilliVolts(GPIO20)`: 12 bits, atenuación 11 dB, calibración de fábrica |
-| 2. Reconstrucción | `procesarYEnviarMuestra()` | `v_entrada = v_adc / 0.3486`: tensión a la salida SIG del sensor |
-| 3. Línea base | `procesarYEnviarMuestra()` | Media exponencial con α = 0.05, equivalente a un pasabajos de ≈ 8 Hz; restarla actúa como pasaaltos y elimina el nivel de continua y la deriva |
-| 4. Envolvente | `procesarYEnviarMuestra()` | Rectificación (`fabs`) y media exponencial con α = 0.03, un pasabajos de ≈ 5 Hz |
-| 5. Fallas | `detectarFalla()` | Saturación alta si v_adc ≥ 3050 mV; falta de señal o saturación baja si v_adc ≤ 20 mV durante 200 ms seguidos |
-| 6. Envío | `Serial.printf()` | Una línea CSV por muestra |
+| Pin de entrada | `PIN_EMG = 20` (GPIO20 = ADC2_CH9, J4.4). ADC2 opera porque el firmware no usa Wi-Fi | Constantes al inicio del programa |
+| Velocidad serie | `BAUDIOS = 500000` | |
+| Frecuencia de muestreo | `FS_HZ = 1000` (Nyquist 500 Hz) | |
+| Ganancia de la PCB | `GANANCIA_PCB = 0.3486` | |
+| Umbrales de falla | Saturación alta ≥ 3050 mV; falta de señal ≤ 20 mV durante 200 muestras | |
+| Conexión al computador | Conector **COM/UART** de la placa (puente USB-serie). No debe usarse el conector USB nativo, porque GPIO20 es su línea D+ | Hardware |
 
-### Inicialización
+### 3.3 Compilación y carga
 
-Al encender, `setup()` abre el puerto serie a 500 000 baudios, configura el ADC (12 bits, atenuación 11 dB en GPIO20) y envía `#INFO` con la frecuencia de muestreo, el pin, la resolución, la ganancia y el estado (`DETENIDO`). La placa queda esperando comandos. Con `START` reinicia el tiempo y los contadores, toma la primera lectura como línea base y empieza a muestrear; con `STOP` se detiene.
-
-### Compilar y cargar con Arduino IDE 2
+**Arduino IDE 2**
 
 1. En *Archivo > Preferencias > URLs adicionales del gestor de placas*, agregar `https://espressif.github.io/arduino-esp32/package_esp32_index.json`.
 2. En *Herramientas > Placa > Gestor de placas*, instalar **esp32 de Espressif Systems**.
 3. Abrir `firmware/emg_esp32s3/emg_esp32s3.ino`.
 4. Configurar en *Herramientas*:
    - Placa: **ESP32S3 Dev Module**
-   - Flash Size: **16MB (128Mb)**, Flash Mode: **QIO 80MHz**
+   - Flash Size: **16MB (128Mb)**; Flash Mode: **QIO 80MHz**
    - PSRAM: **OPI PSRAM**
-   - USB CDC On Boot: **Disabled** (se usa el conector COM/UART)
-5. Conectar la placa por el conector COM/UART, elegir el puerto y presionar **Subir**. Si la carga no inicia: mantener BOOT, pulsar RST y soltar BOOT.
-6. Opcional: abrir el Monitor Serie a 500 000 baudios con fin de línea *Nueva línea*, enviar `INFO` y confirmar la respuesta `#INFO,...`. Cerrar el Monitor Serie antes de abrir la interfaz.
+   - USB CDC On Boot: **Disabled**
+5. Conectar la placa por el conector COM/UART, seleccionar el puerto y presionar **Subir**. Si la carga no se inicia, mantener presionado BOOT, pulsar RST y soltar BOOT.
+6. Opcionalmente, abrir el Monitor Serie a 500 000 baudios con fin de línea *Nueva línea*, enviar `INFO` y verificar la respuesta `#INFO,...`. El Monitor Serie debe cerrarse antes de ejecutar la interfaz.
 
-### Compilar y cargar con PlatformIO
+**PlatformIO**
 
 ```bash
 cd firmware
@@ -219,14 +254,29 @@ pio run -t upload
 pio device monitor
 ```
 
-### Protocolo serie
+### 3.4 Inicialización y funcionamiento
 
-Comandos (texto terminado en salto de línea, sin distinguir mayúsculas):
+Al energizarse, `setup()` abre el puerto serie a 500 000 baudios, configura el ADC (12 bits, atenuación de 11 dB en GPIO20) y envía `#INFO` con la frecuencia de muestreo, el pin, la resolución, la ganancia y el estado (`DETENIDO`). La placa queda a la espera de comandos. Con `START` reinicia el tiempo y los contadores, toma la primera lectura como línea base e inicia el muestreo; con `STOP` se detiene.
+
+| Paso | Función | Descripción |
+| --- | --- | --- |
+| 1. Adquisición | `adquirirMuestraADC()` | `analogReadMilliVolts(GPIO20)`: 12 bits, atenuación de 11 dB, calibración de fábrica |
+| 2. Reconstrucción | `procesarYEnviarMuestra()` | `v_entrada = v_adc / 0.3486`: tensión a la salida SIG del sensor |
+| 3. Línea base | `procesarYEnviarMuestra()` | Media exponencial con α = 0.05 (pasabajos de ≈ 8 Hz); su resta actúa como pasaaltos y elimina el nivel de continua y la deriva |
+| 4. Envolvente | `procesarYEnviarMuestra()` | Rectificación (`fabs`) y media exponencial con α = 0.03 (pasabajos de ≈ 5 Hz) |
+| 5. Fallas | `detectarFalla()` | Saturación alta si v_adc ≥ 3050 mV; falta de señal o saturación baja si v_adc ≤ 20 mV durante 200 ms consecutivos |
+| 6. Envío | `Serial.printf()` | Una línea CSV por muestra |
+
+El muestreo se planifica con `micros()`; si el lazo se atrasa más de 5 periodos, el planificador se resincroniza. El recorrido completo de una muestra se documenta en la [guía de defensa, sección 5](docs/informes/Parte_III_Guia_de_defensa.md#5-recorrido-de-una-muestra).
+
+### 3.5 Protocolo de comunicación
+
+Comandos de texto terminados en salto de línea, sin distinción de mayúsculas:
 
 | Comando | Respuesta |
 | --- | --- |
-| `START` | `#ACK,START` y comienza el envío de datos |
-| `STOP` | `#ACK,STOP` y se detiene la adquisición |
+| `START` | `#ACK,START` e inicio del envío de datos |
+| `STOP` | `#ACK,STOP` y detención de la adquisición |
 | `INFO` | `#INFO,FS_HZ=1000,PIN=GPIO20,RES_BITS=12,GANANCIA_PCB=0.3486,ESTADO=...` |
 
 Durante la adquisición se envía una línea por muestra (1000 líneas por segundo, ≈ 28 kB/s, cerca del 55 % de la capacidad del enlace a 500 000 baudios):
@@ -242,76 +292,135 @@ tiempo_ms,v_adc_mv,v_entrada_mv,envolvente_mv,estado
 | `v_adc_mv` | Tensión medida en el pin del ADC (mV) |
 | `v_entrada_mv` | Tensión reconstruida a la salida SIG del sensor (`v_adc_mv / 0.3486`) |
 | `envolvente_mv` | Envolvente de la señal sin línea base (mV referidos a SIG) |
-| `estado` | 0 OK, 1 saturación alta (≥ 3.05 V en el ADC), 2 sin señal o saturación baja (≤ 20 mV durante 200 ms) |
+| `estado` | 0: normal; 1: saturación alta (≥ 3.05 V en el ADC); 2: falta de señal o saturación baja (≤ 20 mV durante 200 ms) |
 
 ---
 
 ## 4. Software
 
-[`software/interfaz_emg.py`](software/interfaz_emg.py) es la interfaz que usamos en la medición. Abre el puerto serie, envía `START` y `STOP`, grafica en tiempo real y permite guardar la ventana visible en CSV.
+### 4.1 Dependencias
 
 | Elemento | Detalle |
 | --- | --- |
-| Requisitos | Python 3.9 o superior, `pyserial`, `numpy` y `matplotlib` |
-| Conexión | Puerto fijo en la constante `PUERTO` (por defecto `COM8`); cambiarlo al puerto de la placa antes de ejecutar. 500 000 baudios |
-| Gráfica superior | Entrada reconstruida y envolvente (mV) en una ventana móvil de 2 s |
-| Gráfica inferior | Espectro de la ventana actual (FFT con ventana de Hann, sin componente continua), de 0 a 500 Hz |
-| Estado | Texto en la parte superior: `OK`, `SATURACION ALTA`, `SIN SENAL / SATURACION BAJA` y la tensión actual en el ADC |
-| Robustez | Descarta líneas incompletas o con valores no numéricos; si no llegan datos durante 1 s mientras adquiere, muestra `PERDIDA DE COMUNICACION SERIAL` |
-| Registro | El botón *Guardar ventana CSV* guarda las últimas 2000 muestras (2 s) en `registro_emg_AAAAMMDD_HHMMSS.csv`, en la carpeta desde donde se ejecuta |
+| Programa | [`software/interfaz_emg.py`](software/interfaz_emg.py) |
+| Intérprete | Python 3.9 o superior |
+| Bibliotecas | `pyserial`, `numpy` y `matplotlib` ([`requirements.txt`](software/requirements.txt)) |
 
 ```bash
 pip install -r software/requirements.txt
 ```
 
+### 4.2 Configuración
+
+| Parámetro | Valor |
+| --- | --- |
+| `PUERTO` | Puerto serie de la placa; por defecto `COM8`. Debe ajustarse antes de ejecutar (en Linux, `/dev/ttyUSB0` u otro equivalente) |
+| `BAUDIOS` | 500 000, igual que el firmware |
+| `VENTANA_SEG` | 2 s de señal visibles (2000 muestras) |
+
+### 4.3 Ejecución
+
 ```bash
 python software/interfaz_emg.py
 ```
 
-Botones: **Iniciar** envía `START` y limpia los datos, **Detener** envía `STOP` y **Guardar ventana CSV** exporta la ventana visible. Al cerrar la ventana se envía `STOP` y se cierra el puerto. Cerrar el Monitor Serie del Arduino IDE antes de ejecutar la interfaz: el puerto no se puede abrir dos veces. En Linux, el puerto tiene la forma `/dev/ttyUSB0` y el usuario debe pertenecer al grupo `dialout`.
+### 4.4 Conexión con el dispositivo
+
+La interfaz abre el puerto serie, vacía el búfer y envía `INFO`. El botón **Iniciar** envía `START` y reinicia los datos; **Detener** envía `STOP`; **Guardar ventana CSV** exporta la ventana visible. Al cerrar la ventana se envía `STOP` y se cierra el puerto. El Monitor Serie del Arduino IDE debe estar cerrado, porque el puerto no admite dos conexiones simultáneas. En Linux, el usuario debe pertenecer al grupo `dialout`.
+
+| Función | Descripción |
+| --- | --- |
+| Gráfica superior | Entrada reconstruida y envolvente (mV) en una ventana móvil de 2 s |
+| Gráfica inferior | Espectro de la ventana actual (FFT con ventana de Hann, sin componente continua), de 0 a 500 Hz |
+| Estado | `OK`, `SATURACION ALTA` o `SIN SENAL / SATURACION BAJA`, junto con la tensión actual en el ADC |
+| Robustez | Se descartan las líneas incompletas o con valores no numéricos; si no se reciben datos durante 1 s mientras se adquiere, se muestra `PERDIDA DE COMUNICACION SERIAL` |
+| Registro | Las últimas 2000 muestras se guardan en `registro_emg_AAAAMMDD_HHMMSS.csv`, en la carpeta de ejecución |
 
 ---
 
 ## 5. Comprobación inicial
 
-Hacer las pruebas en este orden. El computador debe estar **desconectado de la red eléctrica** (funcionando con su batería) mientras haya electrodos sobre una persona.
+### 5.1 Procedimiento
+
+Las pruebas deben realizarse en el orden indicado. Mientras haya electrodos sobre una persona, el computador debe estar **desconectado de la red eléctrica** y funcionar con su batería.
 
 | Paso | Acción | Resultado esperado |
 | --- | --- | --- |
-| 1 | Sin baterías ni electrodos, conectar solo el USB (conector COM/UART), ejecutar la interfaz y presionar **Iniciar** | Mensaje `#INFO` en la consola; en la interfaz, tras 200 ms, `ALERTA: SIN SENAL / SATURACION BAJA`. Confirma que el firmware corre, que el enlace funciona y que detecta la falta de señal |
-| 2 | Presionar **Detener** y desconectar el USB. Conectar las baterías y medir con multímetro respecto de GND (J1.2) | J1.1 ≈ +9 V y J1.3 ≈ −9 V. Con el sensor sin electrodos, J4.4 cercano a 0 V y nunca negativo por debajo de −0.3 V |
-| 3 | Limpiar la piel con alcohol. Colocar 2 electrodos sobre el vientre del bíceps (≈ 2–3 cm entre sí, en la dirección de las fibras) y la referencia sobre el codo | Electrodos firmes, cables sin tensión |
-| 4 | Con el brazo relajado, conectar el USB, ejecutar la interfaz y presionar **Iniciar** | Estado `OK`; la entrada reconstruida y la envolvente quedan bajas y estables |
-| 5 | Contraer el bíceps 2 s y relajar | La entrada reconstruida y la envolvente suben durante la contracción y vuelven a la línea base al relajar |
-| 6 | Presionar **Guardar ventana CSV** durante una contracción | Se crea `registro_emg_*.csv` con 2000 muestras y el mensaje `Guardado: ...` |
+| 1 | Sin baterías ni electrodos, conectar solo el USB (conector COM/UART), ejecutar la interfaz y presionar **Iniciar** | Mensaje `#INFO` en la consola y, tras 200 ms, `ALERTA: SIN SENAL / SATURACION BAJA` en la interfaz. Confirma que el firmware se ejecuta, que el enlace funciona y que se detecta la falta de señal |
+| 2 | Presionar **Detener** y desconectar el USB. Conectar las baterías y medir con multímetro respecto de GND (J1.2) | J1.1 ≈ +9 V y J1.3 ≈ −9 V. Con el sensor sin electrodos, J4.4 cercano a 0 V y nunca inferior a −0.3 V |
+| 3 | Limpiar la piel con alcohol. Colocar 2 electrodos sobre el vientre del bíceps (≈ 2–3 cm entre sí, en la dirección de las fibras) y el de referencia sobre el codo | Electrodos firmes y cables sin tensión |
+| 4 | Con el brazo relajado, conectar el USB, ejecutar la interfaz y presionar **Iniciar** | Estado `OK`; la entrada reconstruida y la envolvente permanecen bajas y estables |
+| 5 | Contraer el bíceps durante 2 s y relajar | La entrada reconstruida y la envolvente aumentan durante la contracción y vuelven a la línea base al relajar |
+| 6 | Presionar **Guardar ventana CSV** durante una contracción | Se crea `registro_emg_*.csv` con 2000 muestras y aparece el mensaje `Guardado: ...` |
 
-### Diagnóstico de fallas
+### 5.2 Diagnóstico de fallas
 
 | Mensaje en la interfaz | Causa probable | Acción |
 | --- | --- | --- |
-| `SIN SENAL / SATURACION BAJA` | Baterías descargadas o desconectadas, sensor fuera de J1, puente de la salida de U2 no instalado o electrodos sueltos | Medir ±9 V, revisar J1, los 3 puentes y los electrodos |
-| `SATURACION ALTA` | Ganancia del sensor demasiado alta o artefacto de movimiento | Bajar el trimpot de ganancia del V3 |
-| `PERDIDA DE COMUNICACION SERIAL` | Cable USB, puerto equivocado o ESP32 reiniciado | Revisar el cable y la constante `PUERTO`; cerrar y volver a abrir la interfaz |
-| La interfaz no abre el puerto | Puerto ocupado (Monitor Serie abierto) o nombre de puerto incorrecto | Cerrar el Monitor Serie y corregir `PUERTO` |
+| `SIN SENAL / SATURACION BAJA` | Baterías descargadas o desconectadas, sensor fuera de J1, puente de la salida de U2 sin instalar o electrodos sueltos | Medir ±9 V y revisar J1, los 3 puentes y los electrodos |
+| `SATURACION ALTA` | Ganancia del sensor excesiva o artefacto de movimiento | Reducir la ganancia con el trimpot del sensor |
+| `PERDIDA DE COMUNICACION SERIAL` | Cable USB, puerto incorrecto o reinicio del ESP32 | Revisar el cable y la constante `PUERTO`; cerrar y volver a abrir la interfaz |
+| La interfaz no abre el puerto | Puerto ocupado por el Monitor Serie o nombre de puerto incorrecto | Cerrar el Monitor Serie y corregir `PUERTO` |
 
 ---
 
-## Condiciones de uso con personas
+## 6. Validación
 
-- Uso exclusivo en banco de pruebas, sobre voluntarios del equipo, con supervisión y por periodos breves.
-- La alimentación por baterías aísla la etapa analógica de la red, **pero el USB une la tierra del circuito (y por lo tanto el electrodo de referencia) con la tierra del computador**. Si el computador está enchufado, deja de haber aislamiento. Usar el portátil con batería o un aislador USB (por ejemplo ADuM3160/ADuM4160).
-- No usar en personas con marcapasos u otros implantes activos, sobre piel lesionada, ni cerca del tórax.
-- No conectar ni desconectar baterías o el USB con los electrodos puestos.
-- Antes de cualquier uso fuera del banco harían falta: aislamiento galvánico certificado (IEC 60601-1), medición de corrientes de fuga, protección de entrada contra descargas electrostáticas, protección contra polaridad invertida de baterías, supervisión de su tensión y un amplificador de instrumentación de bajo ruido.
+Se seleccionaron dos requerimientos verificables, derivados de la prueba de contracción isométrica de la Parte I. El detalle de cada prueba (criterio, procedimiento, referencia, resultado y cumplimiento) se encuentra en la [guía de defensa, sección 3](docs/informes/Parte_III_Guia_de_defensa.md#3-requerimientos-verificables).
 
-## Referencias
+| Requerimiento | Modalidad | Criterio de aceptación | Referencia |
+| --- | --- | --- | --- |
+| REQ-1. Respuesta a la contracción voluntaria | En vivo | 5 de 5 contracciones visibles en la envolvente (≥ 3 veces el nivel de reposo) y ningún aumento equivalente durante 10 s de reposo | Órdenes del operador y video sincronizado |
+| REQ-2. Relación activación/reposo | Registro previo | Envolvente media en contracción ≥ 10 veces la envolvente media en reposo (≥ 20 dB) | Ventanas CSV guardadas por la interfaz y [video de la medición](docs/informes/registros/Parte_III_Video_medicion_EMG.mp4) |
 
-- [Sensor EMG tutorial completo, UNIT Electronics](https://blog.uelectronics.com/electronica/sensor-emg-tutorial-completo/)
-- [DIY Muscle Sensor / EMG Circuit for a Microcontroller, Instructables](https://www.instructables.com/Muscle-EMG-Sensor-for-a-Microcontroller/)
-- [BioAmp EXG Pill, Upside Down Labs](https://github.com/upsidedownlabs/BioAmp-EXG-Pill)
-- [SHIELD-EKG-EMG, OLIMEX](https://www.olimex.com/Products/Duino/Shields/SHIELD-EKG-EMG/open-source-hardware)
-- [Hojas de datos de los componentes](docs/datasheets/README.md)
+---
 
-## Licencia
+## 7. Condiciones de uso con personas
 
-Código y documentación bajo licencia MIT ([LICENSE](LICENSE)).
+- Uso exclusivo en banco de pruebas, sobre voluntarios del equipo, con supervisión y durante periodos breves.
+- La alimentación por baterías aísla la etapa analógica de la red; sin embargo, **el USB une la tierra del circuito, y con ella el electrodo de referencia, con la tierra del computador**. Si el computador está conectado a la red, se pierde el aislamiento. Se debe utilizar el portátil con batería o un aislador USB (por ejemplo, ADuM3160/ADuM4160).
+- No se debe utilizar en personas con marcapasos u otros implantes activos, sobre piel lesionada ni cerca del tórax.
+- No se deben conectar ni desconectar las baterías o el USB con los electrodos colocados.
+- Antes de cualquier uso fuera del banco se requieren: aislamiento galvánico certificado (IEC 60601-1), medición de corrientes de fuga, protección de entrada contra descargas electrostáticas, protección contra polaridad invertida de las baterías y supervisión de su tensión.
+
+---
+
+## 8. Estructura del repositorio
+
+La estructura corresponde a la establecida en la Parte II.
+
+```
+proyecto-electronica/
+├── README.md
+├── LICENSE
+├── docs/
+│   ├── datasheets/          índice y enlaces a las hojas de datos
+│   ├── bitacora.md          registro cronológico de decisiones y pruebas
+│   └── informes/            informes de las Partes I y II, guía y presentación de la Parte III, registros
+├── electronica/
+│   ├── kicad/               esquemático y PCB (KiCad 10)
+│   ├── libraries/           modelo 3D de la placa (.step)
+│   └── outputs/             Gerber, taladros, BOM, esquemático en PDF, DRC y vista de la PCB
+├── firmware/
+│   ├── platformio.ini
+│   └── emg_esp32s3/         programa del ESP32-S3 (Arduino IDE o PlatformIO)
+└── software/
+    ├── interfaz_emg.py      interfaz de visualización y registro
+    └── requirements.txt
+```
+
+---
+
+## 9. Referencias
+
+1. UNIT Electronics. *Sensor EMG: tutorial completo*. <https://blog.uelectronics.com/electronica/sensor-emg-tutorial-completo/>
+2. Instructables. *DIY Muscle Sensor / EMG Circuit for a Microcontroller*. <https://www.instructables.com/Muscle-EMG-Sensor-for-a-Microcontroller/>
+3. Upside Down Labs. *BioAmp EXG Pill*. <https://github.com/upsidedownlabs/BioAmp-EXG-Pill>
+4. OLIMEX. *SHIELD-EKG-EMG*. <https://www.olimex.com/Products/Duino/Shields/SHIELD-EKG-EMG/open-source-hardware>
+5. Hojas de datos de los componentes: [docs/datasheets](docs/datasheets/README.md).
+
+---
+
+## 10. Licencia
+
+El código y la documentación se distribuyen bajo la licencia MIT. Ver [LICENSE](LICENSE).

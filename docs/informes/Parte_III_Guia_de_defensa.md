@@ -68,7 +68,7 @@ Antes de empezar: ESP32-S3 programado, baterías medidas (≥ 8.5 V cada una), e
 
 ## 2. Guion
 
-La presentación está en Canva (9 diapositivas). En [`docs/informes/presentacion/`](presentacion/) queda el PPTX con el video incrustado en la diapositiva 8 (se reproduce con un clic en PowerPoint) y una copia en PDF, donde el video aparece como imagen fija. El video solo está en [`registros/req2_video.mp4`](registros/req2_video.mp4). Las diapositivas no muestran quién expone ni el tiempo; esa información está en las notas del orador y en este guion.
+La presentación está en Canva (9 diapositivas). En esta carpeta se encuentran [`Parte_III_Presentacion.pptx`](Parte_III_Presentacion.pptx), con el video incrustado en la diapositiva 8 (se reproduce con un clic en PowerPoint), y [`Parte_III_Presentacion.pdf`](Parte_III_Presentacion.pdf), donde el video aparece como imagen fija. El video se encuentra también en [`registros/Parte_III_Video_medicion_EMG.mp4`](registros/Parte_III_Video_medicion_EMG.mp4). Las diapositivas no muestran quién expone ni el tiempo; esa información está en las notas del orador y en este guion.
 
 ### Bloque 1. Presentación (Benjamín, 4:00)
 
