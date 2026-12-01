@@ -12,6 +12,8 @@ Grupo 5. Electrónica para Ingeniería Biomédica, Sección 1. Ingeniería Civil
 
 > Prototipo académico. No es un dispositivo médico y no debe usarse para diagnóstico ni tratamiento. Ver [Condiciones de uso](#condiciones-de-uso-con-personas).
 
+La primera etapa fue netamente investigativa, con el fin de encontrar algún proyecto que se asociara a nuestra temática y poder basarnos en él para construir nuestra PCB.
+
 ---
 
 ## 1. Estado y versión
