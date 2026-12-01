@@ -21,7 +21,7 @@ La primera etapa fue netamente investigativa, con el fin de encontrar algún pro
 | Campo | Valor |
 | --- | --- |
 | Versión presentada | **`v3.0-defensa`** (etiqueta git sobre el commit final de la Parte III) |
-| Commit de la versión | El que marca la etiqueta `v3.0-defensa`: `git rev-parse --short v3.0-defensa` |
+| Commit de la versión | El que marca la etiqueta `v3.0-defensa`: `git rev-parse --short "v3.0-defensa^{commit}"` |
 | Versión anterior | `87a9e34` (cierre de la Parte II: esquemático, PCB y Gerber) |
 | Herramientas | KiCad 10.0, Arduino IDE 2 con el núcleo esp32 de Espressif (o PlatformIO), Python 3.9 o superior con pyserial, NumPy y Matplotlib |
 
